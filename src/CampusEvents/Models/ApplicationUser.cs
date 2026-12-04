@@ -11,6 +11,9 @@ public class ApplicationUser : IdentityUser
 
     public DateTime CreatedAt { get; set; } = DateTime.Now;
 
+    // Organizer accounts can't log in until the admin approves them.
+    public bool IsApproved { get; set; } = true;
+
     public ICollection<Event> OrganizedEvents { get; set; } = new List<Event>();
     public ICollection<Registration> Registrations { get; set; } = new List<Registration>();
 }

@@ -52,6 +52,7 @@ public class AdminDashboardViewModel
     public int PendingEvents { get; set; }
     public int Registrations { get; set; }
     public List<Event> LatestPending { get; set; } = new();
+    public List<ApplicationUser> WaitingOrganizers { get; set; } = new();
 }
 
 public class UserRowViewModel
@@ -61,5 +62,6 @@ public class UserRowViewModel
     public string Email { get; set; } = string.Empty;
     public string Role { get; set; } = string.Empty;
     public bool IsLocked { get; set; }
+    public bool IsApproved { get; set; }
     public DateTime CreatedAt { get; set; }
 }

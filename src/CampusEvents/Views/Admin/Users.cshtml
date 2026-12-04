@@ -22,10 +22,17 @@
             <td><span class="badge bg-secondary">@u.Role</span></td>
             <td>@u.CreatedAt.ToString("dd MMM yyyy")</td>
             <td>
-                @if (u.IsLocked) { <span class="badge bg-danger">Blocked</span> }
+                @if (!u.IsApproved) { <span class="badge bg-warning text-dark">Waiting approval</span> }
+                else if (u.IsLocked) { <span class="badge bg-danger">Blocked</span> }
                 else { <span class="badge bg-success">Active</span> }
             </td>
             <td class="text-end text-nowrap">
+                @if (!u.IsApproved)
+                {
+                    <form asp-action="ApproveUser" asp-route-id="@u.Id" method="post" class="d-inline">
+                        <button class="btn btn-sm btn-success">Approve</button>
+                    </form>
+                }
                 @if (u.Role != Roles.Admin)
                 {
                     <form asp-action="ToggleLock" asp-route-id="@u.Id" method="post" class="d-inline">

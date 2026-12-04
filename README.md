@@ -3,8 +3,8 @@
 A website for university events. It has three types of users:
 
 - **Student**: creates an account, sees the events, registers in an event and gets a ticket, or cancels.
-- **Organizer**: creates events, edits or deletes them, and sees the list of students who registered.
-- **Admin**: manages all users and reviews the events (approve or reject) before students can see them.
+- **Organizer**: signs up and waits for the admin to approve the account, then creates events, edits or deletes them, and sees the list of students who registered.
+- **Admin**: approves new organizer accounts, manages all users, and reviews the events (approve or reject) before students can see them.
 
 Built with **ASP.NET Core MVC (C#)**, **SQL Server**, **Entity Framework Core**, **ASP.NET Identity**, **HTML, CSS, JavaScript and Bootstrap**.
 
@@ -43,7 +43,7 @@ A copy of the same site that works only in the browser (HTML, CSS and JavaScript
 | Organizer | organizer@campus.local | Organizer@123 |
 | Student | student@campus.local | Student@123 |
 
-You can also create a new Student or Organizer account from the **Sign up** page.
+You can also create a new account from the **Sign up** page. A new Student can log in right away. A new Organizer can log in only after the admin presses **Approve**.
 
 ## 3. Try it in 5 minutes
 
@@ -109,6 +109,7 @@ CreatedAt                        Category                        RegisteredAt
 
 ### Rules of the system
 
+- A new organizer account can't log in until the admin approves it.
 - A new event is **Pending** and students can't see it until the admin approves it.
 - When an event is full, registration closes.
 - You can't register or cancel after the event starts.
@@ -127,6 +128,7 @@ CreatedAt                        Category                        RegisteredAt
 | Editing another organizer's event | The event is loaded only if it belongs to the logged-in organizer | `OrganizerController.cs` |
 | Fake form sent from another site (CSRF) | `[ValidateAntiForgeryToken]` on every form | Controllers |
 | Signing up as Admin | Sign up allows only Student or Organizer | `AccountController.cs` |
+| Anyone becoming an organizer | A new organizer account waits for the admin's approval before it can log in | `AccountController.cs`, `AdminController.cs` |
 | SQL injection | All queries go through Entity Framework (parameters) | Controllers |
 | Script in user input (XSS) | Razor encodes all text before showing it | Views |
 

@@ -32,7 +32,9 @@ public class AdminController : Controller
             Registrations = await _db.Registrations.CountAsync(),
             LatestPending = await _db.Events.Include(e => e.Organizer)
                 .Where(e => e.Status == EventStatus.Pending)
-                .OrderBy(e => e.CreatedAt).Take(5).ToListAsync()
+                .OrderBy(e => e.CreatedAt).Take(5).ToListAsync(),
+            WaitingOrganizers = await _users.Users.Where(u => !u.IsApproved)
+                .OrderBy(u => u.CreatedAt).ToListAsync()
         };
         return View(model);
     }
@@ -49,11 +51,23 @@ public class AdminController : Controller
             rows.Add(new UserRowViewModel
             {
                 Id = u.Id, FullName = u.FullName, Email = u.Email ?? "", Role = r, CreatedAt = u.CreatedAt,
-                IsLocked = u.LockoutEnd.HasValue && u.LockoutEnd > DateTimeOffset.UtcNow
+                IsLocked = u.LockoutEnd.HasValue && u.LockoutEnd > DateTimeOffset.UtcNow,
+                IsApproved = u.IsApproved
             });
         }
         ViewBag.Role = role;
         return View(rows);
+    }
+
+    [HttpPost, ValidateAntiForgeryToken]
+    public async Task<IActionResult> ApproveUser(string id)
+    {
+        var user = await _users.FindByIdAsync(id);
+        if (user == null) return NotFound();
+        user.IsApproved = true;
+        await _users.UpdateAsync(user);
+        TempData["Success"] = $"{user.FullName} can log in now.";
+        return RedirectToAction(nameof(Users));
     }
 
     [HttpPost, ValidateAntiForgeryToken]

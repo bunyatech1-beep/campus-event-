@@ -215,7 +215,7 @@ function currentUser() {
     var id = localStorage.getItem(LOGIN_KEY);
     if (!id) return null;
     var user = findUser(id);
-    if (!user || user.blocked) {
+    if (!user || user.blocked || user.waiting) {
         localStorage.removeItem(LOGIN_KEY);
         return null;
     }
@@ -387,7 +387,7 @@ function registerPage() {
         '<label class="btn btn-outline-primary" for="roleStudent">Student</label>' +
         '<input type="radio" class="btn-check" name="role" value="Organizer" id="roleOrganizer">' +
         '<label class="btn btn-outline-primary" for="roleOrganizer">Organizer</label>' +
-        "</div></div>" +
+        "</div><div class=\"form-text\">Organizer accounts can log in after the admin approves them.</div></div>" +
         '<div class="mb-3"><label class="form-label" for="name">Full name</label><input class="form-control" id="name" name="name" maxlength="100"></div>' +
         '<div class="mb-3"><label class="form-label" for="email">Email</label><input class="form-control" id="email" name="email" type="email" autocomplete="username"></div>' +
         '<div class="mb-3"><label class="form-label" for="password">Password</label><input class="form-control" id="password" name="password" type="password" autocomplete="new-password"><div class="form-text">At least 6 characters.</div></div>' +
@@ -622,14 +622,28 @@ function adminDashboardPage() {
     var pending = data.events.filter(function (e) { return e.status == "Pending"; });
     pending.sort(function (a, b) { return new Date(a.created) - new Date(b.created); });
 
+    var waiting = data.users.filter(function (u) { return u.waiting; });
+
     var html = '<h2 class="mb-3">Admin dashboard</h2><div class="row g-3 mb-4">' +
         statBox("Students", students, "") +
         statBox("Organizers", organizers, "") +
         statBox("Events", data.events.length, "") +
         statBox("Pending review", pending.length, "text-warning") +
         statBox("Registrations", data.registrations.length, "") +
-        "</div>" +
-        '<div class="card p-3"><div class="d-flex justify-content-between"><h5>Waiting for review</h5><a href="#/admin/events?status=Pending">See all</a></div>';
+        "</div>";
+    if (waiting.length > 0) {
+        html += '<div class="card p-3 mb-4"><div class="d-flex justify-content-between"><h5>New organizers waiting for approval</h5><a href="#/admin/users?role=Organizer">See all</a></div>' +
+            '<table class="table align-middle mb-0"><tbody>';
+        waiting.forEach(function (u) {
+            html += "<tr><td><strong>" + esc(u.name) + '</strong><br><span class="small text-muted">' + esc(u.email) + "</span></td>" +
+                '<td class="text-end text-nowrap">' +
+                '<button class="btn btn-sm btn-success me-1" data-action="approve-user" data-id="' + u.id + '">Approve</button>' +
+                '<button class="btn btn-sm btn-outline-danger" data-action="delete-user" data-id="' + u.id + '" data-confirm="Delete the account of ' + esc(u.name) + '?">Reject</button>' +
+                "</td></tr>";
+        });
+        html += "</tbody></table></div>";
+    }
+    html += '<div class="card p-3"><div class="d-flex justify-content-between"><h5>Waiting for review</h5><a href="#/admin/events?status=Pending">See all</a></div>';
     if (pending.length == 0) {
         html += '<p class="text-muted mb-0">Nothing to review.</p>';
     } else {
@@ -672,9 +686,10 @@ function adminUsersPage(me, role) {
         html += "<tr><td>" + esc(u.name) + "</td><td>" + esc(u.email) + "</td>" +
             '<td><span class="badge bg-secondary">' + esc(u.role) + "</span></td>" +
             "<td>" + new Date(u.created).toLocaleDateString("en-GB", { day: "2-digit", month: "short", year: "numeric" }) + "</td>" +
-            "<td>" + (u.blocked ? '<span class="badge bg-danger">Blocked</span>' : '<span class="badge bg-success">Active</span>') + "</td>" +
+            "<td>" + (u.waiting ? '<span class="badge bg-warning text-dark">Waiting approval</span>' : u.blocked ? '<span class="badge bg-danger">Blocked</span>' : '<span class="badge bg-success">Active</span>') + "</td>" +
             '<td class="text-end text-nowrap">';
         if (u.role != "Admin") {
+            if (u.waiting) html += '<button class="btn btn-sm btn-success me-1" data-action="approve-user" data-id="' + u.id + '">Approve</button>';
             html += '<button class="btn btn-sm btn-outline-warning me-1" data-action="block" data-id="' + u.id + '">' + (u.blocked ? "Unblock" : "Block") + "</button>" +
                 '<button class="btn btn-sm btn-outline-danger" data-action="delete-user" data-id="' + u.id + '" data-confirm="Delete ' + esc(u.name) + ' and all their data?">Delete</button>';
         }
@@ -762,6 +777,9 @@ function onLogin(v) {
     if (user.blocked) {
         return formError("This account is blocked. Contact the administrator.");
     }
+    if (user.waiting) {
+        return formError("Your organizer account is waiting for the admin's approval.");
+    }
 
     user.wrongTries = 0;
     user.lockedUntil = null;
@@ -781,8 +799,14 @@ function onRegister(v) {
     if (data.users.some(function (u) { return u.email == email; })) return formError("This email is already registered.");
 
     var user = { id: newId(), name: v.name, email: email, password: hashPassword(email, v.password), role: v.role, blocked: false, wrongTries: 0, created: new Date().toISOString() };
+    // organizers wait for the admin before they can log in
+    if (v.role == "Organizer") user.waiting = true;
     data.users.push(user);
     saveData();
+    if (user.waiting) {
+        setMessage("Your organizer account was sent to the admin. You can log in after it is approved.");
+        return go("#/login");
+    }
     localStorage.setItem(LOGIN_KEY, user.id);
     setMessage("Welcome, " + user.name + "! Your account was created.");
     go(homeFor(user));
@@ -903,6 +927,15 @@ function onAction(action, id, button) {
             if (findEvent(id)) {
                 deleteEvent(id);
                 setMessage("Event deleted.");
+            }
+            return showPage();
+        }
+        if (action == "approve-user") {
+            var au = findUser(id);
+            if (au && au.waiting) {
+                au.waiting = false;
+                saveData();
+                setMessage(au.name + " can log in now.");
             }
             return showPage();
         }
