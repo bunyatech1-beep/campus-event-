@@ -1,0 +1,10 @@
+@model EventStatus
+@{
+    var css = Model switch
+    {
+        EventStatus.Approved => "bg-success",
+        EventStatus.Rejected => "bg-danger",
+        _ => "bg-warning text-dark"
+    };
+}
+<span class="badge @css">@Model</span>

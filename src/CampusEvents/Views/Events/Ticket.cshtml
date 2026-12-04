@@ -1,0 +1,16 @@
+@model Registration
+@{ ViewData["Title"] = "Ticket"; }
+<div class="card ticket mx-auto p-4 text-center">
+    <p class="text-uppercase text-muted small mb-1">Campus Events - Entry ticket</p>
+    <h3>@Model.Event!.Title</h3>
+    <p class="mb-1">@Model.Event.StartDate.ToString("dddd dd MMM yyyy, HH:mm")</p>
+    <p>@Model.Event.Location</p>
+    <hr />
+    <p class="mb-1">@Model.Student!.FullName</p>
+    <div class="ticket-code my-2">@Model.TicketCode</div>
+    <p class="small text-muted mb-0">Registered on @Model.RegisteredAt.ToString("dd MMM yyyy HH:mm")</p>
+</div>
+<div class="text-center mt-3 no-print">
+    <button onclick="window.print()" class="btn btn-outline-primary">Print</button>
+    <a asp-action="MyEvents" class="btn btn-primary">My events</a>
+</div>

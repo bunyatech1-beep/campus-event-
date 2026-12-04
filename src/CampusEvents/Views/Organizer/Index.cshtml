@@ -1,0 +1,37 @@
+@model List<Event>
+@{ ViewData["Title"] = "My events"; }
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h2>My events</h2>
+    <a asp-action="Create" class="btn btn-primary">+ New event</a>
+</div>
+@if (!Model.Any())
+{
+    <div class="alert alert-info">You haven't created any events yet.</div>
+}
+else
+{
+    <div class="card"><div class="table-responsive">
+    <table class="table table-hover align-middle mb-0">
+        <thead><tr><th>Title</th><th>Date</th><th>Location</th><th>Registered</th><th>Status</th><th></th></tr></thead>
+        <tbody>
+        @foreach (var e in Model)
+        {
+            <tr>
+                <td>@e.Title</td>
+                <td>@e.StartDate.ToString("dd MMM yyyy, HH:mm")</td>
+                <td>@e.Location</td>
+                <td>@e.Registrations.Count / @e.Capacity</td>
+                <td><partial name="_StatusBadge" model="e.Status" /></td>
+                <td class="text-end text-nowrap">
+                    <a asp-action="Attendees" asp-route-id="@e.Id" class="btn btn-sm btn-outline-secondary">Attendees</a>
+                    <a asp-action="Edit" asp-route-id="@e.Id" class="btn btn-sm btn-outline-primary">Edit</a>
+                    <form asp-action="Delete" asp-route-id="@e.Id" method="post" class="d-inline" data-confirm="Delete '@e.Title'? All registrations will be removed.">
+                        <button class="btn btn-sm btn-outline-danger">Delete</button>
+                    </form>
+                </td>
+            </tr>
+        }
+        </tbody>
+    </table>
+    </div></div>
+}

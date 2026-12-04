@@ -1,0 +1,12 @@
+@{ ViewData["Title"] = "Welcome"; }
+<div class="hero p-5 mb-4">
+    <h1 class="display-5 fw-bold">Campus Events</h1>
+    <p class="lead">All university events in one place. Organizers add events, the admin approves them, and students register.</p>
+    <a class="btn btn-light btn-lg me-2" asp-controller="Account" asp-action="Register">Create an account</a>
+    <a class="btn btn-outline-light btn-lg" asp-controller="Account" asp-action="Login">Log in</a>
+</div>
+<div class="row g-4">
+    <div class="col-md-4"><div class="card h-100 p-4"><h4>Student</h4><p class="mb-0">Browse available events, register or cancel, and keep your tickets in one place.</p></div></div>
+    <div class="col-md-4"><div class="card h-100 p-4"><h4>Organizer</h4><p class="mb-0">Create events with title, place, date and capacity, and follow who registered.</p></div></div>
+    <div class="col-md-4"><div class="card h-100 p-4"><h4>Admin</h4><p class="mb-0">Manage all users, review and approve events, and control the whole system.</p></div></div>
+</div>

@@ -1,0 +1,40 @@
+@model List<Event>
+@{ ViewData["Title"] = "All events"; var status = (EventStatus?)ViewBag.Status; }
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h2>All events</h2>
+    <div class="btn-group">
+        <a asp-action="Events" class="btn btn-sm @(status == null ? "btn-primary" : "btn-outline-primary")">All</a>
+        @foreach (var s in Enum.GetValues<EventStatus>())
+        {
+            <a asp-action="Events" asp-route-status="@s" class="btn btn-sm @(status == s ? "btn-primary" : "btn-outline-primary")">@s</a>
+        }
+    </div>
+</div>
+<div class="card"><div class="table-responsive">
+<table class="table table-hover align-middle mb-0">
+    <thead><tr><th>Title</th><th>Organizer</th><th>Date</th><th>Registered</th><th>Status</th><th></th></tr></thead>
+    <tbody>
+    @foreach (var e in Model)
+    {
+        <tr>
+            <td><strong>@e.Title</strong><br /><span class="small text-muted">@e.Location</span></td>
+            <td>@e.Organizer?.FullName</td>
+            <td>@e.StartDate.ToString("dd MMM yyyy, HH:mm")</td>
+            <td>@e.Registrations.Count / @e.Capacity</td>
+            <td><partial name="_StatusBadge" model="e.Status" /></td>
+            <td class="text-end text-nowrap">
+                @if (e.Status != EventStatus.Approved)
+                {
+                    <form asp-action="SetStatus" method="post" class="d-inline"><input type="hidden" name="id" value="@e.Id" /><input type="hidden" name="status" value="Approved" /><button class="btn btn-sm btn-success">Approve</button></form>
+                }
+                @if (e.Status != EventStatus.Rejected)
+                {
+                    <form asp-action="SetStatus" method="post" class="d-inline"><input type="hidden" name="id" value="@e.Id" /><input type="hidden" name="status" value="Rejected" /><button class="btn btn-sm btn-outline-warning">Reject</button></form>
+                }
+                <form asp-action="DeleteEvent" asp-route-id="@e.Id" method="post" class="d-inline" data-confirm="Delete '@e.Title'?"><button class="btn btn-sm btn-outline-danger">Delete</button></form>
+            </td>
+        </tr>
+    }
+    </tbody>
+</table>
+</div></div>

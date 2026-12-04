@@ -1,0 +1,23 @@
+@model Event
+@{ ViewData["Title"] = "Attendees"; }
+<a asp-action="Index" class="btn btn-link px-0 mb-2">&larr; Back</a>
+<h2>@Model.Title <small class="text-muted fs-6">(@Model.Registrations.Count / @Model.Capacity registered)</small></h2>
+@if (!Model.Registrations.Any())
+{
+    <div class="alert alert-info mt-3">No students registered yet.</div>
+}
+else
+{
+    <div class="card mt-3"><div class="table-responsive">
+    <table class="table mb-0">
+        <thead><tr><th>#</th><th>Student</th><th>Email</th><th>Ticket</th><th>Registered on</th></tr></thead>
+        <tbody>
+        @{ var i = 1; }
+        @foreach (var r in Model.Registrations.OrderBy(r => r.RegisteredAt))
+        {
+            <tr><td>@(i++)</td><td>@r.Student?.FullName</td><td>@r.Student?.Email</td><td class="font-monospace">@r.TicketCode</td><td>@r.RegisteredAt.ToString("dd MMM yyyy HH:mm")</td></tr>
+        }
+        </tbody>
+    </table>
+    </div></div>
+}

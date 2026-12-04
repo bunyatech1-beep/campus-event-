@@ -1,0 +1,4 @@
+﻿"Id","FullName","Email","Role","PasswordHash","Blocked","CreatedAt"
+"2775b071-2ab3-436a-9a0b-aac7d26d4122","System Admin","admin@campus.local","Admin","AQAAAAIAAYagAAAAEOOeQ5ZZqZxazVY9eQDY+mm/r3b/d9mNkHcawYYbBH4vYVeg9d3tmH+oWGiD54OkIg==","No","2026-12-04 22:29"
+"7c33d242-e155-4203-8dbc-ebccfe404517","Student Activities Office","organizer@campus.local","Organizer","AQAAAAIAAYagAAAAEB9aSCVYaaWGrXSzauEwBfnMlzUEUpasrgznGef3r6IZ2EpliYhE/Ik9icVXGOITzw==","No","2026-12-04 22:29"
+"9bb267b1-3fcf-4097-9619-c390f12c675c","Demo Student","student@campus.local","Student","AQAAAAIAAYagAAAAEKK/lr8QdjQZ0L9Z3IodB/K3va2yxXLNPuS0GIkHtf+/Zzk8dYQjX6C36uGR+rp+XA==","No","2026-12-04 22:29"

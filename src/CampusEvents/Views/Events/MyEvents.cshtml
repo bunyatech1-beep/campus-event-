@@ -1,0 +1,36 @@
+@model List<Registration>
+@{ ViewData["Title"] = "My events"; }
+<h2 class="mb-3">My events</h2>
+@if (!Model.Any())
+{
+    <div class="alert alert-info">You haven't registered in any event yet. <a asp-action="Index">Browse events</a></div>
+}
+else
+{
+    <div class="card"><div class="table-responsive">
+    <table class="table table-hover align-middle mb-0">
+        <thead><tr><th>Event</th><th>Date</th><th>Location</th><th>Ticket</th><th></th></tr></thead>
+        <tbody>
+        @foreach (var r in Model)
+        {
+            var past = r.Event!.StartDate <= DateTime.Now;
+            <tr class="@(past ? "text-muted" : "")">
+                <td>@r.Event.Title</td>
+                <td>@r.Event.StartDate.ToString("dd MMM yyyy, HH:mm")</td>
+                <td>@r.Event.Location</td>
+                <td><a asp-action="Ticket" asp-route-id="@r.Id" class="font-monospace">@r.TicketCode</a></td>
+                <td class="text-end">
+                    @if (!past)
+                    {
+                        <form asp-action="Cancel" asp-route-id="@r.EventId" method="post" data-confirm="Cancel your registration in @r.Event.Title?">
+                            <button class="btn btn-sm btn-outline-danger">Cancel</button>
+                        </form>
+                    }
+                    else { <span class="badge bg-secondary">Done</span> }
+                </td>
+            </tr>
+        }
+        </tbody>
+    </table>
+    </div></div>
+}

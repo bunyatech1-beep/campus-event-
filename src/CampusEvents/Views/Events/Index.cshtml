@@ -1,0 +1,44 @@
+@model List<EventListItemViewModel>
+@{
+    ViewData["Title"] = "Available events";
+    var categories = (List<string>)ViewBag.Categories;
+}
+<div class="d-flex flex-wrap justify-content-between align-items-center mb-3">
+    <h2 class="mb-2">Available events</h2>
+    <form method="get" class="d-flex gap-2">
+        <input name="search" value="@ViewBag.Search" class="form-control" placeholder="Search title or place" />
+        <select name="category" class="form-select">
+            <option value="">All categories</option>
+            @foreach (var c in categories)
+            {
+                <option value="@c" selected="@(c == (string?)ViewBag.Category)">@c</option>
+            }
+        </select>
+        <button class="btn btn-primary">Filter</button>
+    </form>
+</div>
+@if (!Model.Any())
+{
+    <div class="alert alert-info">No events available right now. Check again later.</div>
+}
+<div class="row g-4">
+    @foreach (var item in Model)
+    {
+        var e = item.Event;
+        <div class="col-md-6 col-lg-4">
+            <div class="card event-card h-100">
+                <div class="card-body">
+                    @if (!string.IsNullOrEmpty(e.Category)) { <span class="badge bg-info text-dark mb-2">@e.Category</span> }
+                    <h5 class="card-title">@e.Title</h5>
+                    <p class="text-muted small mb-2">@e.StartDate.ToString("ddd dd MMM yyyy, HH:mm")<br />@e.Location</p>
+                    <p class="card-text">@(e.Description.Length > 110 ? e.Description[..110] + "..." : e.Description)</p>
+                </div>
+                <div class="card-footer bg-white d-flex justify-content-between align-items-center">
+                    <span class="small @(item.SeatsLeft == 0 ? "text-danger" : "text-success")">@item.SeatsLeft seats left</span>
+                    @if (item.IsRegistered) { <span class="badge bg-success">Registered</span> }
+                    <a asp-action="Details" asp-route-id="@e.Id" class="btn btn-sm btn-outline-primary">Details</a>
+                </div>
+            </div>
+        </div>
+    }
+</div>

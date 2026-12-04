@@ -1,0 +1,42 @@
+@model EventListItemViewModel
+@{ var e = Model.Event; ViewData["Title"] = e.Title; }
+<a asp-action="Index" class="btn btn-link px-0 mb-2">&larr; Back to events</a>
+<div class="card p-4">
+    @if (!string.IsNullOrEmpty(e.Category)) { <span class="badge bg-info text-dark mb-2 align-self-start">@e.Category</span> }
+    <h2>@e.Title</h2>
+    <div class="row my-3">
+        <div class="col-md-6">
+            <p class="mb-1"><strong>Starts:</strong> @e.StartDate.ToString("dddd dd MMM yyyy, HH:mm")</p>
+            <p class="mb-1"><strong>Ends:</strong> @e.EndDate.ToString("dddd dd MMM yyyy, HH:mm")</p>
+            <p class="mb-1"><strong>Location:</strong> @e.Location</p>
+        </div>
+        <div class="col-md-6">
+            <p class="mb-1"><strong>Organizer:</strong> @e.Organizer?.FullName</p>
+            <p class="mb-1"><strong>Seats:</strong> @Model.RegisteredCount / @e.Capacity registered (@Model.SeatsLeft left)</p>
+        </div>
+    </div>
+    <p style="white-space: pre-line">@e.Description</p>
+    <div>
+        @if (Model.IsRegistered)
+        {
+            <form asp-action="Cancel" asp-route-id="@e.Id" method="post" class="d-inline" data-confirm="Cancel your registration?">
+                <span class="badge bg-success me-2 p-2">You are registered</span>
+                <button class="btn btn-outline-danger">Cancel registration</button>
+            </form>
+        }
+        else if (e.StartDate <= DateTime.Now)
+        {
+            <button class="btn btn-secondary" disabled>Registration closed</button>
+        }
+        else if (Model.SeatsLeft == 0)
+        {
+            <button class="btn btn-secondary" disabled>Event is full</button>
+        }
+        else
+        {
+            <form asp-action="Register" asp-route-id="@e.Id" method="post" class="d-inline">
+                <button class="btn btn-primary btn-lg">Register now</button>
+            </form>
+        }
+    </div>
+</div>

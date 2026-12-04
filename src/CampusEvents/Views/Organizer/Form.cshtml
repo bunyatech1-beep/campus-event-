@@ -1,0 +1,34 @@
+@model EventFormViewModel
+@{
+    var isNew = Model.Id == 0;
+    ViewData["Title"] = isNew ? "New event" : "Edit event";
+}
+<div class="row justify-content-center">
+    <div class="col-lg-8">
+        <div class="card p-4">
+            <h2 class="mb-3">@ViewData["Title"]</h2>
+            <form asp-action="@(isNew ? "Create" : "Edit")" asp-route-id="@(isNew ? null : Model.Id)" method="post">
+                <div asp-validation-summary="ModelOnly" class="text-danger"></div>
+                <input type="hidden" asp-for="Id" />
+                <div class="mb-3"><label asp-for="Title" class="form-label"></label><input asp-for="Title" class="form-control" /><span asp-validation-for="Title" class="text-danger"></span></div>
+                <div class="mb-3"><label asp-for="Description" class="form-label"></label><textarea asp-for="Description" rows="4" class="form-control"></textarea><span asp-validation-for="Description" class="text-danger"></span></div>
+                <div class="row">
+                    <div class="col-md-6 mb-3"><label asp-for="Location" class="form-label"></label><input asp-for="Location" class="form-control" /><span asp-validation-for="Location" class="text-danger"></span></div>
+                    <div class="col-md-6 mb-3"><label asp-for="Category" class="form-label"></label>
+                        <input asp-for="Category" class="form-control" list="categories" placeholder="e.g. Technology" />
+                        <datalist id="categories"><option>Technology</option><option>Career</option><option>Sports</option><option>Culture</option><option>Workshop</option></datalist>
+                    </div>
+                </div>
+                <div class="row">
+                    <div class="col-md-4 mb-3"><label asp-for="StartDate" class="form-label"></label><input asp-for="StartDate" type="datetime-local" class="form-control" /><span asp-validation-for="StartDate" class="text-danger"></span></div>
+                    <div class="col-md-4 mb-3"><label asp-for="EndDate" class="form-label"></label><input asp-for="EndDate" type="datetime-local" class="form-control" /><span asp-validation-for="EndDate" class="text-danger"></span></div>
+                    <div class="col-md-4 mb-3"><label asp-for="Capacity" class="form-label"></label><input asp-for="Capacity" class="form-control" /><span asp-validation-for="Capacity" class="text-danger"></span></div>
+                </div>
+                @if (isNew) { <p class="small text-muted">New events are reviewed by the admin before students can see them.</p> }
+                <button type="submit" class="btn btn-primary">Save</button>
+                <a asp-action="Index" class="btn btn-link">Cancel</a>
+            </form>
+        </div>
+    </div>
+</div>
+@section Scripts { <partial name="_ValidationScriptsPartial" /> }

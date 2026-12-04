@@ -1,0 +1,5 @@
+﻿"Id","Title","Description","Location","Category","StartDate","EndDate","Capacity","Status","Organizer","CreatedAt"
+"1","Workshop: Build Your First Website","A hands-on workshop on HTML, CSS and JavaScript for beginners. Bring your laptop.","Main Hall","Workshop","2026-12-09 11:00","2026-12-09 13:00","120","Approved","Student Activities Office","2026-12-04 22:29"
+"2","Career Fair 2027","Meet companies hiring fresh graduates and interns.","Sports Complex","Career","2026-12-16 09:00","2026-12-16 16:00","500","Approved","Student Activities Office","2026-12-04 22:29"
+"3","Football Tournament","Inter-faculty football tournament. Form your team!","Stadium","Sports","2026-12-24 15:00","2026-12-24 19:00","80","Pending","Student Activities Office","2026-12-04 22:29"
+"4","Hackathon 2027","24 hours of building apps in teams. Prizes for the top 3 teams.","Engineering Building","Technology","2026-12-11 10:00","2026-12-11 12:00","60","Approved","Student Activities Office","2026-12-04 22:29"

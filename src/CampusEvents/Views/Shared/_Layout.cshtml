@@ -1,0 +1,80 @@
+@inject Microsoft.AspNetCore.Identity.UserManager<ApplicationUser> UserManager
+@{
+    var current = User.Identity?.IsAuthenticated == true ? await UserManager.GetUserAsync(User) : null;
+}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>@ViewData["Title"] - Campus Events</title>
+    <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
+    <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+</head>
+<body>
+<header>
+    <nav class="navbar navbar-expand-md navbar-dark bg-brand mb-4">
+        <div class="container">
+            <a class="navbar-brand fw-bold" asp-controller="Home" asp-action="Index">Campus Events</a>
+            <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#mainNav">
+                <span class="navbar-toggler-icon"></span>
+            </button>
+            <div class="collapse navbar-collapse" id="mainNav">
+                <ul class="navbar-nav me-auto">
+                    @if (User.IsInRole(Roles.Student))
+                    {
+                        <li class="nav-item"><a class="nav-link" asp-controller="Events" asp-action="Index">Available events</a></li>
+                        <li class="nav-item"><a class="nav-link" asp-controller="Events" asp-action="MyEvents">My events</a></li>
+                    }
+                    @if (User.IsInRole(Roles.Organizer))
+                    {
+                        <li class="nav-item"><a class="nav-link" asp-controller="Organizer" asp-action="Index">My events</a></li>
+                        <li class="nav-item"><a class="nav-link" asp-controller="Organizer" asp-action="Create">New event</a></li>
+                    }
+                    @if (User.IsInRole(Roles.Admin))
+                    {
+                        <li class="nav-item"><a class="nav-link" asp-controller="Admin" asp-action="Index">Dashboard</a></li>
+                        <li class="nav-item"><a class="nav-link" asp-controller="Admin" asp-action="Users">Users</a></li>
+                        <li class="nav-item"><a class="nav-link" asp-controller="Admin" asp-action="Events">Events</a></li>
+                    }
+                </ul>
+                <ul class="navbar-nav">
+                    @if (current != null)
+                    {
+                        <li class="nav-item"><span class="navbar-text me-3">@current.FullName</span></li>
+                        <li class="nav-item">
+                            <form asp-controller="Account" asp-action="Logout" method="post" class="d-inline">
+                                <button type="submit" class="btn btn-sm btn-outline-light">Log out</button>
+                            </form>
+                        </li>
+                    }
+                    else
+                    {
+                        <li class="nav-item"><a class="nav-link" asp-controller="Account" asp-action="Login">Log in</a></li>
+                        <li class="nav-item"><a class="btn btn-light btn-sm ms-2 mt-1" asp-controller="Account" asp-action="Register">Sign up</a></li>
+                    }
+                </ul>
+            </div>
+        </div>
+    </nav>
+</header>
+<main class="container pb-5">
+    @if (TempData["Success"] is string ok)
+    {
+        <div class="alert alert-success alert-dismissible fade show">@ok<button type="button" class="btn-close" data-bs-dismiss="alert"></button></div>
+    }
+    @if (TempData["Error"] is string err)
+    {
+        <div class="alert alert-danger alert-dismissible fade show">@err<button type="button" class="btn-close" data-bs-dismiss="alert"></button></div>
+    }
+    @RenderBody()
+</main>
+<footer class="border-top py-3 text-muted small">
+    <div class="container">&copy; @DateTime.Now.Year Campus Events</div>
+</footer>
+<script src="~/lib/jquery/dist/jquery.min.js"></script>
+<script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
+<script src="~/js/site.js" asp-append-version="true"></script>
+@await RenderSectionAsync("Scripts", required: false)
+</body>
+</html>
