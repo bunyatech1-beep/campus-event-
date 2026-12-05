@@ -12,19 +12,33 @@ else
 {
     <div class="card"><div class="table-responsive">
     <table class="table table-hover align-middle mb-0">
-        <thead><tr><th>Title</th><th>Date</th><th>Location</th><th>Registered</th><th>Status</th><th></th></tr></thead>
+        <thead><tr><th>Title</th><th>Category</th><th>Date</th><th>Venue</th><th>Registered</th><th>Status</th><th></th></tr></thead>
         <tbody>
         @foreach (var e in Model)
         {
             <tr>
                 <td>@e.Title</td>
+                <td>@e.Category?.Name</td>
                 <td>@e.StartDate.ToString("dd MMM yyyy, HH:mm")</td>
                 <td>@e.Location</td>
                 <td>@e.Registrations.Count / @e.Capacity</td>
                 <td><partial name="_StatusBadge" model="e.Status" /></td>
                 <td class="text-end text-nowrap">
                     <a asp-action="Attendees" asp-route-id="@e.Id" class="btn btn-sm btn-outline-secondary">Attendees</a>
-                    <a asp-action="Edit" asp-route-id="@e.Id" class="btn btn-sm btn-outline-primary">Edit</a>
+                    @if (EventRules.CanPublish(e))
+                    {
+                        <form asp-action="Publish" asp-route-id="@e.Id" method="post" class="d-inline"><button class="btn btn-sm btn-success">Publish</button></form>
+                    }
+                    @if (EventRules.CanEdit(e))
+                    {
+                        <a asp-action="Edit" asp-route-id="@e.Id" class="btn btn-sm btn-outline-primary">Edit</a>
+                    }
+                    @if (EventRules.CanCancel(e, DateTime.Now))
+                    {
+                        <form asp-action="CancelEvent" asp-route-id="@e.Id" method="post" class="d-inline" data-confirm="Cancel '@e.Title'? Students will not be able to register anymore.">
+                            <button class="btn btn-sm btn-outline-warning">Cancel event</button>
+                        </form>
+                    }
                     <form asp-action="Delete" asp-route-id="@e.Id" method="post" class="d-inline" data-confirm="Delete '@e.Title'? All registrations will be removed.">
                         <button class="btn btn-sm btn-outline-danger">Delete</button>
                     </form>

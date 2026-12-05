@@ -1,0 +1,36 @@
+@model List<Category>
+@{ ViewData["Title"] = "Categories"; }
+<h2 class="mb-3">Categories</h2>
+<div class="row g-4">
+    <div class="col-lg-4">
+        <div class="card p-3">
+            <h5>Add a category</h5>
+            <form asp-action="AddCategory" method="post">
+                <input name="name" class="form-control mb-2" maxlength="50" required placeholder="e.g. Music" />
+                <button class="btn btn-primary">Add</button>
+            </form>
+        </div>
+    </div>
+    <div class="col-lg-8">
+        <div class="card"><div class="table-responsive">
+        <table class="table align-middle mb-0">
+            <thead><tr><th>Name</th><th>Events</th><th></th></tr></thead>
+            <tbody>
+            @foreach (var c in Model)
+            {
+                <tr>
+                    <td>@c.Name</td>
+                    <td>@c.Events.Count</td>
+                    <td class="text-end">
+                        <form asp-action="DeleteCategory" asp-route-id="@c.Id" method="post" class="d-inline" data-confirm="Delete the category @c.Name?">
+                            <button class="btn btn-sm btn-outline-danger" disabled="@(c.Events.Any())">Delete</button>
+                        </form>
+                    </td>
+                </tr>
+            }
+            </tbody>
+        </table>
+        </div></div>
+        <p class="small text-muted mt-2">A category that is used by events can't be deleted.</p>
+    </div>
+</div>

@@ -1,6 +1,7 @@
 using CampusEvents.Data;
 using CampusEvents.Models;
 using CampusEvents.Models.ViewModels;
+using CampusEvents.Services;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
@@ -14,23 +15,29 @@ public class EventsController : Controller
 {
     private readonly ApplicationDbContext _db;
     private readonly UserManager<ApplicationUser> _users;
+    private readonly RegistrationService _registrations;
 
-    public EventsController(ApplicationDbContext db, UserManager<ApplicationUser> users)
+    public EventsController(ApplicationDbContext db, UserManager<ApplicationUser> users, RegistrationService registrations)
     {
         _db = db;
         _users = users;
+        _registrations = registrations;
     }
 
-    public async Task<IActionResult> Index(string? search, string? category)
+    public async Task<IActionResult> Index(EventFilterViewModel filter)
     {
         var userId = _users.GetUserId(User)!;
-        var query = _db.Events.Include(e => e.Organizer)
+        var query = _db.Events.Include(e => e.Category)
             .Where(e => e.Status == EventStatus.Approved && e.EndDate >= DateTime.Now);
 
-        if (!string.IsNullOrWhiteSpace(search))
-            query = query.Where(e => e.Title.Contains(search) || e.Location.Contains(search));
-        if (!string.IsNullOrWhiteSpace(category))
-            query = query.Where(e => e.Category == category);
+        if (!string.IsNullOrWhiteSpace(filter.Search))
+            query = query.Where(e => e.Title.Contains(filter.Search) || e.Location.Contains(filter.Search));
+        if (filter.CategoryId.HasValue)
+            query = query.Where(e => e.CategoryId == filter.CategoryId);
+        if (filter.From.HasValue)
+            query = query.Where(e => e.StartDate >= filter.From.Value.Date);
+        if (filter.OnlyAvailable)
+            query = query.Where(e => e.Registrations.Count < e.Capacity);
 
         var items = await query.OrderBy(e => e.StartDate)
             .Select(e => new EventListItemViewModel
@@ -40,19 +47,17 @@ public class EventsController : Controller
                 IsRegistered = e.Registrations.Any(r => r.StudentId == userId)
             }).ToListAsync();
 
-        ViewBag.Categories = await _db.Events
-            .Where(e => e.Status == EventStatus.Approved && e.EndDate >= DateTime.Now && e.Category != null)
-            .Select(e => e.Category!).Distinct().OrderBy(c => c).ToListAsync();
-        ViewBag.Search = search;
-        ViewBag.Category = category;
+        ViewBag.Categories = await _db.Categories.OrderBy(c => c.Name).ToListAsync();
+        ViewBag.Filter = filter;
         return View(items);
     }
 
     public async Task<IActionResult> Details(int id)
     {
         var userId = _users.GetUserId(User)!;
-        var item = await _db.Events.Include(e => e.Organizer)
-            .Where(e => e.Id == id && e.Status == EventStatus.Approved)
+        // cancelled events are still shown, so registered students can see the news
+        var item = await _db.Events.Include(e => e.Organizer).Include(e => e.Category)
+            .Where(e => e.Id == id && (e.Status == EventStatus.Approved || e.Status == EventStatus.Cancelled))
             .Select(e => new EventListItemViewModel
             {
                 Event = e,
@@ -65,55 +70,22 @@ public class EventsController : Controller
     [HttpPost, ValidateAntiForgeryToken]
     public async Task<IActionResult> Register(int id)
     {
-        var userId = _users.GetUserId(User)!;
-        var ev = await _db.Events.Include(e => e.Registrations)
-            .FirstOrDefaultAsync(e => e.Id == id && e.Status == EventStatus.Approved);
-        if (ev == null) return NotFound();
-
-        if (ev.StartDate <= DateTime.Now)
-            TempData["Error"] = "Registration is closed for this event.";
-        else if (ev.Registrations.Any(r => r.StudentId == userId))
-            TempData["Error"] = "You are already registered in this event.";
-        else if (ev.Registrations.Count >= ev.Capacity)
-            TempData["Error"] = "Sorry, this event is full.";
-        else
+        var result = await _registrations.RegisterAsync(id, _users.GetUserId(User)!);
+        if (!result.Succeeded)
         {
-            var reg = new Registration { EventId = id, StudentId = userId, TicketCode = NewTicketCode() };
-            _db.Registrations.Add(reg);
-            try
-            {
-                await _db.SaveChangesAsync();
-            }
-            catch (DbUpdateException)
-            {
-                // the button was clicked twice, the database refused the second one
-                TempData["Error"] = "You are already registered in this event.";
-                return RedirectToAction(nameof(Details), new { id });
-            }
-            TempData["Success"] = "Registered successfully! Here is your ticket.";
-            return RedirectToAction(nameof(Ticket), new { id = reg.Id });
+            TempData["Error"] = result.Error;
+            return RedirectToAction(nameof(Details), new { id });
         }
-        return RedirectToAction(nameof(Details), new { id });
+        TempData["Success"] = "Registered successfully! Here is your ticket.";
+        return RedirectToAction(nameof(Ticket), new { id = result.Registration!.Id });
     }
 
     [HttpPost, ValidateAntiForgeryToken]
     public async Task<IActionResult> Cancel(int id)
     {
-        var userId = _users.GetUserId(User)!;
-        var reg = await _db.Registrations.Include(r => r.Event)
-            .FirstOrDefaultAsync(r => r.EventId == id && r.StudentId == userId);
-        if (reg == null) return NotFound();
-
-        if (reg.Event!.StartDate <= DateTime.Now)
-        {
-            TempData["Error"] = "You can't cancel after the event has started.";
-        }
-        else
-        {
-            _db.Registrations.Remove(reg);
-            await _db.SaveChangesAsync();
-            TempData["Success"] = "Your registration was cancelled.";
-        }
+        var error = await _registrations.CancelAsync(id, _users.GetUserId(User)!);
+        if (error != null) TempData["Error"] = error;
+        else TempData["Success"] = "Your registration was cancelled.";
         return RedirectToAction(nameof(MyEvents));
     }
 
@@ -133,7 +105,4 @@ public class EventsController : Controller
             .FirstOrDefaultAsync(r => r.Id == id && r.StudentId == userId);
         return reg == null ? NotFound() : View(reg);
     }
-
-    private static string NewTicketCode() =>
-        "CE-" + Convert.ToHexString(Guid.NewGuid().ToByteArray())[..8];
 }

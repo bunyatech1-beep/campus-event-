@@ -4,9 +4,11 @@ namespace CampusEvents.Models;
 
 public enum EventStatus
 {
-    Pending = 0,   // created by organizer, waiting for admin review
-    Approved = 1,  // visible to students
-    Rejected = 2
+    Pending = 0,    // published by the organizer, waiting for admin review
+    Approved = 1,   // visible to students
+    Rejected = 2,   // refused by the admin
+    Cancelled = 3,  // cancelled by the organizer, registration is closed
+    Draft = 4       // saved by the organizer, not published yet
 }
 
 public class Event
@@ -22,8 +24,8 @@ public class Event
     [Required, StringLength(200)]
     public string Location { get; set; } = string.Empty;
 
-    [StringLength(50)]
-    public string? Category { get; set; }
+    public int CategoryId { get; set; }
+    public Category? Category { get; set; }
 
     [Display(Name = "Start date")]
     public DateTime StartDate { get; set; }

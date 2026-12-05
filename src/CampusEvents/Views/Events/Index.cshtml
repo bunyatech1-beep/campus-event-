@@ -1,25 +1,44 @@
 @model List<EventListItemViewModel>
 @{
     ViewData["Title"] = "Available events";
-    var categories = (List<string>)ViewBag.Categories;
+    var categories = (List<Category>)ViewBag.Categories;
+    var filter = (EventFilterViewModel)ViewBag.Filter;
 }
-<div class="d-flex flex-wrap justify-content-between align-items-center mb-3">
-    <h2 class="mb-2">Available events</h2>
-    <form method="get" class="d-flex gap-2">
-        <input name="search" value="@ViewBag.Search" class="form-control" placeholder="Search title or place" />
-        <select name="category" class="form-select">
-            <option value="">All categories</option>
-            @foreach (var c in categories)
-            {
-                <option value="@c" selected="@(c == (string?)ViewBag.Category)">@c</option>
-            }
-        </select>
-        <button class="btn btn-primary">Filter</button>
-    </form>
-</div>
+<h2 class="mb-3">Available events</h2>
+<form method="get" class="card p-3 mb-4">
+    <div class="row g-2 align-items-end">
+        <div class="col-md-4">
+            <label class="form-label small mb-1">Search</label>
+            <input name="Search" value="@filter.Search" class="form-control" placeholder="Title or venue" />
+        </div>
+        <div class="col-md-3">
+            <label class="form-label small mb-1">Category</label>
+            <select name="CategoryId" class="form-select">
+                <option value="">All categories</option>
+                @foreach (var c in categories)
+                {
+                    <option value="@c.Id" selected="@(c.Id == filter.CategoryId)">@c.Name</option>
+                }
+            </select>
+        </div>
+        <div class="col-md-2">
+            <label class="form-label small mb-1">From date</label>
+            <input name="From" type="date" value="@filter.From?.ToString("yyyy-MM-dd")" class="form-control" />
+        </div>
+        <div class="col-md-2">
+            <div class="form-check mb-2">
+                <input name="OnlyAvailable" type="checkbox" value="true" class="form-check-input" id="onlyAvailable" checked="@filter.OnlyAvailable" />
+                <label class="form-check-label small" for="onlyAvailable">Has free seats</label>
+            </div>
+        </div>
+        <div class="col-md-1 d-grid">
+            <button class="btn btn-primary">Filter</button>
+        </div>
+    </div>
+</form>
 @if (!Model.Any())
 {
-    <div class="alert alert-info">No events available right now. Check again later.</div>
+    <div class="alert alert-info">No events found. Try other filters or check again later.</div>
 }
 <div class="row g-4">
     @foreach (var item in Model)
@@ -28,7 +47,7 @@
         <div class="col-md-6 col-lg-4">
             <div class="card event-card h-100">
                 <div class="card-body">
-                    @if (!string.IsNullOrEmpty(e.Category)) { <span class="badge bg-info text-dark mb-2">@e.Category</span> }
+                    <span class="badge bg-info text-dark mb-2">@e.Category?.Name</span>
                     <h5 class="card-title">@e.Title</h5>
                     <p class="text-muted small mb-2">@e.StartDate.ToString("ddd dd MMM yyyy, HH:mm")<br />@e.Location</p>
                     <p class="card-text">@(e.Description.Length > 110 ? e.Description[..110] + "..." : e.Description)</p>

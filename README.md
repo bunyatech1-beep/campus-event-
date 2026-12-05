@@ -2,21 +2,21 @@
 
 A website for university events. It has three types of users:
 
-- **Student**: creates an account, sees the events, registers in an event and gets a ticket, or cancels.
-- **Organizer**: signs up and waits for the admin to approve the account, then creates events, edits or deletes them, and sees the list of students who registered.
-- **Admin**: approves new organizer accounts, manages all users, and reviews the events (approve or reject) before students can see them.
+- **Student**: creates an account, searches and filters the events, registers in an event and gets a ticket, or cancels.
+- **Organizer**: signs up and waits for the admin to approve the account, then creates events (as a draft or published), edits, cancels or deletes them, and sees the list of students who registered.
+- **Admin**: sees the dashboard, approves new organizer accounts, manages users, reviews and edits all events, and manages the categories.
 
-Built with **ASP.NET Core MVC (C#)**, **SQL Server**, **Entity Framework Core**, **ASP.NET Identity**, **HTML, CSS, JavaScript and Bootstrap**.
+Built with **ASP.NET Core MVC (.NET 8, C#)**, **SQL Server**, **Entity Framework Core**, **ASP.NET Identity**, **Razor, HTML, CSS and Bootstrap**, and **xUnit** for the tests.
 
 ---
 
 ## 1. Open the project
 
-### Live site (recommended)
+### Live site
 
 **https://cambus.runasp.net**
 
-The full project runs on a hosting server: the ASP.NET site and its **SQL Server** database. It opens from any device, any time. Everything done on it (sign up, create events, register) is saved in the SQL Server database on that server.
+The full project runs on a hosting server with its SQL Server database. Everything done on it is saved in that database.
 
 ### Run it on your own computer
 
@@ -27,13 +27,15 @@ You need [Visual Studio 2022](https://visualstudio.microsoft.com/) with the **AS
 2. Open `CampusEvents.sln` in Visual Studio and press the green Run button.
    Or double click **`run.bat`**: it starts the site and opens it in the browser.
 
-The database is created automatically the first time, with demo data in it. Nothing has to be set up by hand.
+The database is created automatically the first time (migrations), with demo data in it.
 
-### Online copy, nothing to install
+### Run the tests
 
-**https://bunyatech1-beep.github.io/campus-event-/**
+```
+dotnet test
+```
 
-A copy of the same site that works only in the browser (HTML, CSS and JavaScript). The data is saved in the browser of each device (localStorage), not in SQL Server.
+Or in Visual Studio: **Test > Run All Tests**. 43 tests, all pass. See [docs/testing.md](docs/testing.md).
 
 ## 2. Accounts to try
 
@@ -43,125 +45,92 @@ A copy of the same site that works only in the browser (HTML, CSS and JavaScript
 | Organizer | organizer@campus.local | Organizer@123 |
 | Student | student@campus.local | Student@123 |
 
-You can also create a new account from the **Sign up** page. A new Student can log in right away. A new Organizer can log in only after the admin presses **Approve**.
+A new Student can log in right away. A new Organizer can log in only after the admin presses **Approve**.
 
 ## 3. Try it in 5 minutes
 
-1. Log in as **Organizer** and create a new event. Its status is **Pending**.
+1. Log in as **Organizer**, create an event and press **Publish**. Its status is **Pending**. (Or **Save as draft** and publish it later.)
 2. Log in as **Student**. The new event is not shown yet.
 3. Log in as **Admin**, open **Events** and press **Approve**.
-4. Log in as **Student** again. The event is shown now. Press **Register** and you get a ticket with a code.
-5. Log in as **Organizer** and open **Attendees** for that event. The student is in the list.
-6. Log in as **Admin**, open **Users** and **Block** the student. The student can't log in anymore.
+4. Log in as **Student**. Filter by category, date or free seats. Open the event, press **Register now** and you get a ticket.
+5. Log in as **Organizer** and open **Attendees**. The student is in the list.
+6. As **Organizer** press **Cancel event**. The student sees "Event cancelled" in **My events**.
 
-## 4. The data
+## 4. Project requirements
 
-The tables from the database are saved in the folder [`database/data`](database/data). GitHub shows them as tables:
+| Requirement | Done | Where |
+|---|---|---|
+| Register, login, logout | Yes | `AccountController` |
+| Role-aware screens (Student, Organizer, Admin) | Yes | `[Authorize(Roles = ...)]` on every controller, menu in `_Layout.cshtml` |
+| Browse and search events, filter by category, date, availability | Yes | `EventsController.Index` |
+| Event details: venue, date, capacity, remaining seats | Yes | `Views/Events/Details.cshtml` |
+| Organizer: create, edit, publish, cancel, view registrations | Yes | `OrganizerController` |
+| Student: register, cancel, clear registration status | Yes | `EventsController`, `RegistrationService` |
+| Admin dashboard with counts and moderation | Yes | `AdminController` |
+| CRUD | Yes | Events, Categories, Users, Registrations |
+| Validation (client and server) | Yes | `EventFormViewModel`, `ModelState` |
+| Business logic outside the controllers | Yes | `Services/EventRules.cs`, `Services/RegistrationService.cs` |
+| Relational tables with PK, FK and constraints | Yes | [docs/database-design.md](docs/database-design.md) |
+| Hashed passwords, role authorization, server validation | Yes | ASP.NET Identity, section 6 |
+| Secrets not in the code | Yes | `appsettings.Production.json` only on the server, user-secrets enabled |
+| Unit tests with xUnit, fake database | Yes | `tests/CampusEvents.Tests` |
+| Docs and diagrams | Yes | `docs/` |
 
-| File | What is in it |
-|---|---|
-| [Users.csv](database/data/Users.csv) | All users, their role, and the password **hash** (the real password is never saved) |
-| [Events.csv](database/data/Events.csv) | All events with their status and organizer |
-| [Registrations.csv](database/data/Registrations.csv) | Which student registered in which event, with the ticket code |
+## 5. Business rules
 
-These files show the demo data that the project creates in SQL Server the first time it runs.
-
-Other database files:
-
-- [`database/CampusEventsDb-schema.sql`](database/CampusEventsDb-schema.sql): the script that creates all the tables and relations.
-- [`database/demo-queries.sql`](database/demo-queries.sql): ready queries (users and roles, events, registrations, seats left, password hashes).
-
-To open the database itself: in Visual Studio go to **View > SQL Server Object Explorer > (localdb)\MSSQLLocalDB > Databases > CampusEventsDb > Tables**, then right click a table and choose **View Data**.
-
-### Database design
-
-```
-AspNetUsers                      Events                          Registrations
------------                      ------                          -------------
-Id (PK)          1 ------ *      Id (PK)          1 ------ *     Id (PK)
-FullName                         Title                           EventId   (FK -> Events)
-Email                            Description                     StudentId (FK -> AspNetUsers)
-PasswordHash                     Location                        TicketCode (unique)
-CreatedAt                        Category                        RegisteredAt
-                                 StartDate, EndDate
-                                 Capacity
-                                 Status (Pending / Approved / Rejected)
-                                 OrganizerId (FK -> AspNetUsers)
-```
-
-- One organizer has many events. One event has many registrations.
-- A student can't register twice in the same event: unique index on `(EventId, StudentId)`.
-- Roles are saved in the Identity tables `AspNetRoles` and `AspNetUserRoles`.
-
-## 5. Where each requirement is in the code
-
-| Requirement | File |
-|---|---|
-| Sign up, log in, log out | [AccountController.cs](src/CampusEvents/Controllers/AccountController.cs) |
-| Student: see events, search, register, cancel, ticket | [EventsController.cs](src/CampusEvents/Controllers/EventsController.cs) |
-| Organizer: create, edit, delete events, see attendees | [OrganizerController.cs](src/CampusEvents/Controllers/OrganizerController.cs) |
-| Admin: dashboard, block and delete users, approve and reject events | [AdminController.cs](src/CampusEvents/Controllers/AdminController.cs) |
-| Tables and relations | [Models](src/CampusEvents/Models), [ApplicationDbContext.cs](src/CampusEvents/Data/ApplicationDbContext.cs) |
-| Creating the database and demo data | [DbSeeder.cs](src/CampusEvents/Data/DbSeeder.cs), [Migrations](src/CampusEvents/Data/Migrations) |
-| Identity, roles and password rules | [Program.cs](src/CampusEvents/Program.cs) |
-| Pages (HTML + Bootstrap) | [Views](src/CampusEvents/Views) |
-| Online version | [docs](docs) |
-
-### Rules of the system
-
+- Title, description, venue, category, dates and capacity are required.
+- Registration is refused when the event is full, cancelled, not approved, started or ended.
+- A student can't register twice in the same event (checked in the code and by a unique index in the database).
+- Only the event's organizer or an admin can modify an event.
 - A new organizer account can't log in until the admin approves it.
-- A new event is **Pending** and students can't see it until the admin approves it.
-- When an event is full, registration closes.
-- You can't register or cancel after the event starts.
-- An organizer can only edit or delete **their own** events.
-- The capacity can't be set lower than the number of students already registered.
+- The capacity can't be lower than the students already registered.
+
+All the rules: [docs/business-rules.md](docs/business-rules.md).
 
 ## 6. Security
 
-| Risk | What we did | Where |
-|---|---|---|
-| Stolen passwords | Passwords are saved as a hash (PBKDF2), never as plain text | ASP.NET Identity |
-| Guessing a password | The account is locked for 5 minutes after 5 wrong tries | `Program.cs`, `AccountController.cs` |
-| A blocked user who is still logged in | The user is checked every minute and logged out | `Program.cs`, `AdminController.cs` |
-| Blocking or deleting the admin | The server refuses it, not only the page | `AdminController.cs` |
-| A student opens admin pages | Every controller allows only its role: `[Authorize(Roles = "...")]` | Controllers |
-| Editing another organizer's event | The event is loaded only if it belongs to the logged-in organizer | `OrganizerController.cs` |
-| Fake form sent from another site (CSRF) | `[ValidateAntiForgeryToken]` on every form | Controllers |
-| Signing up as Admin | Sign up allows only Student or Organizer | `AccountController.cs` |
-| Anyone becoming an organizer | A new organizer account waits for the admin's approval before it can log in | `AccountController.cs`, `AdminController.cs` |
-| SQL injection | All queries go through Entity Framework (parameters) | Controllers |
-| Script in user input (XSS) | Razor encodes all text before showing it | Views |
+| Risk | What we did |
+|---|---|
+| Stolen passwords | Saved as a hash (PBKDF2) by ASP.NET Identity, never as plain text |
+| Guessing a password | Account locked for 5 minutes after 5 wrong tries |
+| A blocked user still logged in | The user is checked every minute and logged out |
+| A student opens admin pages | `[Authorize(Roles = "...")]` on every controller |
+| Editing another organizer's event | `EventRules.CanModify` checks the owner |
+| Fake form from another site (CSRF) | `[ValidateAntiForgeryToken]` on every POST |
+| Signing up as Admin | Sign up allows only Student or Organizer |
+| SQL injection | All queries go through Entity Framework (parameters) |
+| Script in user input (XSS) | Razor encodes all text |
 
-## 7. Testing
+## 7. The data
 
-We tested every step of section 3 in the browser for all three roles, plus these cases:
+- [`database/data`](database/data): the demo data as CSV (Users, Categories, Events, Registrations). GitHub shows them as tables.
+- [`database/CampusEventsDb-schema.sql`](database/CampusEventsDb-schema.sql): the SQL script that creates all the tables.
+- [`database/demo-queries.sql`](database/demo-queries.sql): ready queries to show the data.
 
-- Registering twice in the same event is refused (in the site and in the database).
-- Registering in a full event is refused.
-- A blocked user can't log in.
-- A student can't open organizer or admin pages.
-- Wrong password 5 times locks the account.
-- A blocked user who is logged in is logged out within a minute.
-- Another organizer can't open or edit an event that is not theirs.
-- A form sent without the security token is refused.
-- Text like `<script>` in an event title is shown as text and does not run.
-- Clicking Register many times at once saves only one registration.
-
-All of this was tested on SQL Server.
+To open the database: in Visual Studio go to **View > SQL Server Object Explorer > (localdb)\MSSQLLocalDB > Databases > CampusEventsDb > Tables**, right click a table and choose **View Data**.
 
 ## 8. Project structure
 
 ```
-src/CampusEvents/
-  Controllers/     Account, Events (student), Organizer, Admin, Home
-  Models/          ApplicationUser, Event, Registration, Roles, ViewModels
-  Data/            ApplicationDbContext, DbSeeder, Migrations
-  Views/           Razor pages (HTML + Bootstrap)
-  wwwroot/         CSS, JavaScript, Bootstrap
-database/          SQL scripts and the demo data as CSV
-docs/              online version (HTML, CSS, JavaScript)
-run.bat            starts the project on your computer
+src/CampusEvents/          the website
+  Controllers/             Account, Events (student), Organizer, Admin, Home
+  Services/                EventRules, RegistrationService (business logic)
+  Models/                  ApplicationUser, Event, Category, Registration, ViewModels
+  Data/                    ApplicationDbContext, DbSeeder, Migrations
+  Views/                   Razor pages
+  wwwroot/                 CSS, JavaScript, Bootstrap
+tests/CampusEvents.Tests/  xUnit tests
+docs/                      architecture, database design, business rules, testing, screenshots
+database/                  SQL scripts and demo data
+run.bat                    starts the project on your computer
 ```
+
+Documentation:
+
+- [Architecture and controller flow](docs/architecture.md)
+- [Database design (ER diagram)](docs/database-design.md)
+- [Business rules](docs/business-rules.md)
+- [Testing](docs/testing.md)
 
 ## 9. Screenshots
 
@@ -179,8 +148,8 @@ run.bat            starts the project on your computer
 
 | Member | Part |
 |---|---|
-| Member 1 | Backend: accounts, Identity and roles (`AccountController`, `Program.cs`) |
-| Member 2 | Backend: events, registration and admin review (`EventsController`, `OrganizerController`, `AdminController`) |
-| Member 3 | Database: tables and relations (`Models`, `ApplicationDbContext`) |
-| Member 4 | Database: migrations, connection to SQL Server, demo data (`DbSeeder`) |
-| Member 5 | Frontend: pages with Razor, HTML, CSS and Bootstrap (`Views`, `wwwroot`) |
+| Member 1 | Accounts, Identity, roles and security (`AccountController`, `Program.cs`) |
+| Member 2 | Events and registration (`EventsController`, `OrganizerController`, `Services`) |
+| Member 3 | Database: tables, relations, migrations (`Models`, `Data`) |
+| Member 4 | Admin side and unit tests (`AdminController`, `tests`) |
+| Member 5 | Frontend: pages with Razor and Bootstrap (`Views`, `wwwroot`) |

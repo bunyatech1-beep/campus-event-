@@ -15,8 +15,8 @@ public class EventFormViewModel : IValidatableObject
     [Required, StringLength(200)]
     public string Location { get; set; } = string.Empty;
 
-    [StringLength(50)]
-    public string? Category { get; set; }
+    [Range(1, int.MaxValue, ErrorMessage = "Choose a category."), Display(Name = "Category")]
+    public int CategoryId { get; set; }
 
     [Required, Display(Name = "Start date"), DataType(DataType.DateTime)]
     public DateTime StartDate { get; set; } = DateTime.Today.AddDays(7).AddHours(10);
@@ -26,6 +26,26 @@ public class EventFormViewModel : IValidatableObject
 
     [Range(1, 100000), Display(Name = "Capacity (max attendees)")]
     public int Capacity { get; set; } = 50;
+
+    // true = "Publish" button (send to the admin), false = "Save as draft"
+    public bool Publish { get; set; } = true;
+
+    public static EventFormViewModel FromEvent(Event ev) => new()
+    {
+        Id = ev.Id, Title = ev.Title, Description = ev.Description, Location = ev.Location,
+        CategoryId = ev.CategoryId, StartDate = ev.StartDate, EndDate = ev.EndDate, Capacity = ev.Capacity
+    };
+
+    public void ApplyTo(Event ev)
+    {
+        ev.Title = Title.Trim();
+        ev.Description = Description.Trim();
+        ev.Location = Location.Trim();
+        ev.CategoryId = CategoryId;
+        ev.StartDate = StartDate;
+        ev.EndDate = EndDate;
+        ev.Capacity = Capacity;
+    }
 
     public IEnumerable<ValidationResult> Validate(ValidationContext context)
     {
@@ -44,12 +64,26 @@ public class EventListItemViewModel
     public int SeatsLeft => Math.Max(0, Event.Capacity - RegisteredCount);
 }
 
+// The search and filters on the student's events page.
+public class EventFilterViewModel
+{
+    public string? Search { get; set; }
+    public int? CategoryId { get; set; }
+
+    [DataType(DataType.Date)]
+    public DateTime? From { get; set; }
+
+    // only events that still have free seats
+    public bool OnlyAvailable { get; set; }
+}
+
 public class AdminDashboardViewModel
 {
     public int Students { get; set; }
     public int Organizers { get; set; }
     public int TotalEvents { get; set; }
     public int PendingEvents { get; set; }
+    public int Categories { get; set; }
     public int Registrations { get; set; }
     public List<Event> LatestPending { get; set; } = new();
     public List<ApplicationUser> WaitingOrganizers { get; set; } = new();

@@ -12,14 +12,23 @@ JOIN AspNetUserRoles ur ON ur.UserId = u.Id
 JOIN AspNetRoles r ON r.Id = ur.RoleId
 ORDER BY r.Name, u.FullName;
 
--- 2) All events with the organizer name and status
---    Status: 0 = Pending, 1 = Approved, 2 = Rejected
-SELECT e.Id, e.Title, e.Location, e.Category, e.StartDate, e.Capacity,
-       CASE e.Status WHEN 0 THEN 'Pending' WHEN 1 THEN 'Approved' ELSE 'Rejected' END AS Status,
+-- 2) All events with the category, organizer and status
+--    Status: 0 = Pending, 1 = Approved, 2 = Rejected, 3 = Cancelled, 4 = Draft
+SELECT e.Id, e.Title, e.Location, c.Name AS Category, e.StartDate, e.Capacity,
+       CASE e.Status WHEN 0 THEN 'Pending' WHEN 1 THEN 'Approved' WHEN 2 THEN 'Rejected'
+                     WHEN 3 THEN 'Cancelled' ELSE 'Draft' END AS Status,
        u.FullName AS Organizer
 FROM Events e
+JOIN Categories c ON c.Id = e.CategoryId
 JOIN AspNetUsers u ON u.Id = e.OrganizerId
 ORDER BY e.StartDate;
+
+-- 2b) How many events in every category
+SELECT c.Name, COUNT(e.Id) AS Events
+FROM Categories c
+LEFT JOIN Events e ON e.CategoryId = c.Id
+GROUP BY c.Name
+ORDER BY c.Name;
 
 -- 3) Registrations: who registered in which event, with the ticket code
 SELECT ev.Title AS Event, s.FullName AS Student, s.Email, reg.TicketCode, reg.RegisteredAt

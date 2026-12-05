@@ -9,24 +9,29 @@ else
 {
     <div class="card"><div class="table-responsive">
     <table class="table table-hover align-middle mb-0">
-        <thead><tr><th>Event</th><th>Date</th><th>Location</th><th>Ticket</th><th></th></tr></thead>
+        <thead><tr><th>Event</th><th>Date</th><th>Venue</th><th>Ticket</th><th>Status</th><th></th></tr></thead>
         <tbody>
         @foreach (var r in Model)
         {
             var past = r.Event!.StartDate <= DateTime.Now;
-            <tr class="@(past ? "text-muted" : "")">
+            var cancelled = r.Event.Status == EventStatus.Cancelled;
+            <tr class="@(past || cancelled ? "text-muted" : "")">
                 <td>@r.Event.Title</td>
                 <td>@r.Event.StartDate.ToString("dd MMM yyyy, HH:mm")</td>
                 <td>@r.Event.Location</td>
                 <td><a asp-action="Ticket" asp-route-id="@r.Id" class="font-monospace">@r.TicketCode</a></td>
+                <td>
+                    @if (cancelled) { <span class="badge bg-secondary">Event cancelled</span> }
+                    else if (past) { <span class="badge bg-secondary">Done</span> }
+                    else { <span class="badge bg-success">Registered</span> }
+                </td>
                 <td class="text-end">
                     @if (!past)
                     {
                         <form asp-action="Cancel" asp-route-id="@r.EventId" method="post" data-confirm="Cancel your registration in @r.Event.Title?">
-                            <button class="btn btn-sm btn-outline-danger">Cancel</button>
+                            <button class="btn btn-sm btn-outline-danger">@(cancelled ? "Remove" : "Cancel")</button>
                         </form>
                     }
-                    else { <span class="badge bg-secondary">Done</span> }
                 </td>
             </tr>
         }

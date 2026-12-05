@@ -320,3 +320,111 @@ GO
 COMMIT;
 GO
 
+BEGIN TRANSACTION;
+GO
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261204235907_AddCategoriesAndEventStates'
+)
+BEGIN
+    CREATE TABLE [Categories] (
+        [Id] int NOT NULL IDENTITY,
+        [Name] nvarchar(50) NOT NULL,
+        CONSTRAINT [PK_Categories] PRIMARY KEY ([Id])
+    );
+END;
+GO
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261204235907_AddCategoriesAndEventStates'
+)
+BEGIN
+    CREATE UNIQUE INDEX [IX_Categories_Name] ON [Categories] ([Name]);
+END;
+GO
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261204235907_AddCategoriesAndEventStates'
+)
+BEGIN
+
+                    INSERT INTO Categories (Name)
+                    SELECT DISTINCT LTRIM(RTRIM(Category)) FROM Events
+                    WHERE Category IS NOT NULL AND LTRIM(RTRIM(Category)) <> '';
+
+                    IF EXISTS (SELECT 1 FROM Events WHERE Category IS NULL OR LTRIM(RTRIM(Category)) = '')
+                       AND NOT EXISTS (SELECT 1 FROM Categories WHERE Name = 'General')
+                        INSERT INTO Categories (Name) VALUES ('General');
+END;
+GO
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261204235907_AddCategoriesAndEventStates'
+)
+BEGIN
+    ALTER TABLE [Events] ADD [CategoryId] int NOT NULL DEFAULT 0;
+END;
+GO
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261204235907_AddCategoriesAndEventStates'
+)
+BEGIN
+
+                    UPDATE e SET e.CategoryId = c.Id
+                    FROM Events e
+                    JOIN Categories c ON c.Name = ISNULL(NULLIF(LTRIM(RTRIM(e.Category)), ''), 'General');
+END;
+GO
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261204235907_AddCategoriesAndEventStates'
+)
+BEGIN
+    CREATE INDEX [IX_Events_CategoryId] ON [Events] ([CategoryId]);
+END;
+GO
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261204235907_AddCategoriesAndEventStates'
+)
+BEGIN
+    ALTER TABLE [Events] ADD CONSTRAINT [FK_Events_Categories_CategoryId] FOREIGN KEY ([CategoryId]) REFERENCES [Categories] ([Id]) ON DELETE NO ACTION;
+END;
+GO
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261204235907_AddCategoriesAndEventStates'
+)
+BEGIN
+    DECLARE @var0 sysname;
+    SELECT @var0 = [d].[name]
+    FROM [sys].[default_constraints] [d]
+    INNER JOIN [sys].[columns] [c] ON [d].[parent_column_id] = [c].[column_id] AND [d].[parent_object_id] = [c].[object_id]
+    WHERE ([d].[parent_object_id] = OBJECT_ID(N'[Events]') AND [c].[name] = N'Category');
+    IF @var0 IS NOT NULL EXEC(N'ALTER TABLE [Events] DROP CONSTRAINT [' + @var0 + '];');
+    ALTER TABLE [Events] DROP COLUMN [Category];
+END;
+GO
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261204235907_AddCategoriesAndEventStates'
+)
+BEGIN
+    INSERT INTO [__EFMigrationsHistory] ([MigrationId], [ProductVersion])
+    VALUES (N'20261204235907_AddCategoriesAndEventStates', N'8.0.11');
+END;
+GO
+
+COMMIT;
+GO
+
