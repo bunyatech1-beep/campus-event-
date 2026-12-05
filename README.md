@@ -153,3 +153,5 @@ Documentation:
 | Member 3 | Database: tables, relations, migrations (`Models`, `Data`) |
 | Member 4 | Admin side and unit tests (`AdminController`, `tests`) |
 | Member 5 | Frontend: pages with Razor and Bootstrap (`Views`, `wwwroot`) |
+
+Live site: https://cambus.runasp.net
